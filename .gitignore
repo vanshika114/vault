@@ -28,3 +28,4 @@ dist-ssr
 
 # wrangler config
 vault-sync/wrangler.jsonc
+vault-sync/wrangler*.jsonc
