@@ -96,6 +96,29 @@
   width: 100%;
 }
 
+.hint,
+.status {
+  margin: 0;
+  font-size: 14px;
+}
+
+.hint {
+  color: var(--text-secondary);
+}
+
+.modeSelector .status {
+  margin-top: 16px;
+}
+
+.error {
+  margin: 0;
+  padding: 12px;
+  font-size: 14px;
+  background: var(--bg-pink-surface);
+  border: 1px solid var(--accent-pink);
+  border-radius: 8px;
+}
+
 .formActions {
   display: flex;
   gap: 12px;
