@@ -25,3 +25,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# wrangler config
+vault-sync/wrangler.jsonc
+vault-sync/wrangler*.jsonc
