@@ -12,7 +12,7 @@ Everything is stored locally in your browser using **IndexedDB**, so your data s
 
 - 📝 **Text Notes** — Save titles, descriptions, tags, and content
 - 🔗 **Links** — Store URLs with automatic domain extraction
-- 🖼️ **Images** — Upload and organize images
+- 🖼️ **Images** — Upload and organize images, with large ones compressed on your device
 - 🔎 **Full-Text Search** — Find information across your saved items
 - 🗂️ **Filters** — Filter items by type or date
 - ↕️ **Sorting** — Sort by newest or oldest
@@ -70,6 +70,9 @@ npm install
 Start development server
 npm run dev
 
+Run the tests
+npm test
+
 Build for production
 npm run build
 
@@ -112,6 +115,16 @@ decryption key.
 Save the vault code somewhere safe. It is the only way to link another device, and
 there is no account-based recovery. Clearing a browser's site data removes that
 device's local copy; synced copies can be restored by opening the same code.
+
+### Images
+
+JPEG, PNG, WebP, GIF and AVIF files are accepted, and the file's content is checked
+instead of its name. Still JPEG, PNG and WebP images over 500 KB are scaled down to
+at most 2560 pixels and compressed. If that fails or saves less than 20%, the
+original is stored. Animations and AVIF files are never changed.
+
+The upload limit is 10 MB. To change it, set `VITE_MAX_IMAGE_MB` in `.env` and
+restart Vite. Sync does not upload images that are still over 10 MB once stored.
 
 ### Configure cross-device sync
 

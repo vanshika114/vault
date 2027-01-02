@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react';
 import styles from './AddItemForm.module.css';
+import { SUPPORTED_NAMES, SUPPORTED_TYPES } from '../services/imageFormat';
+import { ImageError, MAX_IMAGE_BYTES, formatSize, prepareImage } from '../services/imageService';
 
 export const AddItemForm = ({ onAdd, loading }) => {
   const [mode, setMode] = useState(null);
@@ -7,7 +9,10 @@ export const AddItemForm = ({ onAdd, loading }) => {
   const [content, setContent] = useState('');
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [savedMessage, setSavedMessage] = useState('');
+  const uploading = uploadStatus !== '';
   const fileInputRef = useRef(null);
 
   const resetForm = () => {
@@ -16,6 +21,12 @@ export const AddItemForm = ({ onAdd, loading }) => {
     setContent('');
     setDescription('');
     setTags('');
+    setImageError('');
+  };
+
+  const openMode = (nextMode) => {
+    setSavedMessage('');
+    setMode(nextMode);
   };
 
   const handleAddText = async () => {
@@ -66,38 +77,37 @@ export const AddItemForm = ({ onAdd, loading }) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file');
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      alert('Image must be smaller than 10MB');
-      return;
-    }
-
-    setUploading(true);
+    setImageError('');
+    setUploadStatus('Checking image…');
 
     try {
-      const base64 = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error || new Error('Unable to read image file'));
-        reader.readAsDataURL(file);
+      const image = await prepareImage(file, {
+        onCompress: () => setUploadStatus('Compressing image…'),
       });
+      setUploadStatus('Saving image…');
       const tagArray = tags
         .split(',')
         .map((t) => t.trim())
         .filter((t) => t);
       const imageTitle = title.trim() || file.name.split('.')[0];
 
-      await onAdd('image', imageTitle, base64, description, tagArray, { mimeType: file.type });
+      await onAdd('image', imageTitle, image.dataUrl, description, tagArray, {
+        mimeType: image.mimeType,
+      });
       resetForm();
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      setSavedMessage(
+        image.size < image.originalSize
+          ? `Image saved. Compressed from ${formatSize(image.originalSize)} to ${formatSize(image.size)}.`
+          : 'Image saved.'
+      );
     } catch (err) {
-      alert('Failed to upload image: ' + err.message);
+      setImageError(
+        err instanceof ImageError ? err.message : `The image could not be saved: ${err.message}`
+      );
     } finally {
-      setUploading(false);
+      setUploadStatus('');
+      // Lets the user choose the same file again.
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -110,26 +120,31 @@ export const AddItemForm = ({ onAdd, loading }) => {
           <div className={styles.actions}>
             <button
               className={`${styles.modeButton} ${styles.primary}`}
-              onClick={() => setMode('text')}
+              onClick={() => openMode('text')}
               disabled={loading}
             >
               Write
             </button>
             <button
               className={`${styles.modeButton} ${styles.secondary}`}
-              onClick={() => setMode('link')}
+              onClick={() => openMode('link')}
               disabled={loading}
             >
               Paste Link
             </button>
             <button
               className={`${styles.modeButton} ${styles.tertiary}`}
-              onClick={() => setMode('image')}
+              onClick={() => openMode('image')}
               disabled={loading}
             >
               Upload Image
             </button>
           </div>
+          {savedMessage && (
+            <p className={styles.status} role="status">
+              {savedMessage}
+            </p>
+          )}
         </div>
       )}
 
@@ -213,11 +228,26 @@ export const AddItemForm = ({ onAdd, loading }) => {
           <h3>Upload Image</h3>
           <input
             type="file"
-            accept="image/*"
+            accept={SUPPORTED_TYPES.join(',')}
+            aria-label="Image file"
+            aria-describedby="image-hint"
             onChange={handleImageUpload}
             disabled={uploading}
             ref={fileInputRef}
           />
+          <p id="image-hint" className={styles.hint}>
+            {SUPPORTED_NAMES}, up to {formatSize(MAX_IMAGE_BYTES)}. Large images are compressed.
+          </p>
+          {uploadStatus && (
+            <p className={styles.status} role="status">
+              {uploadStatus}
+            </p>
+          )}
+          {imageError && (
+            <p className={styles.error} role="alert">
+              {imageError}
+            </p>
+          )}
           <input
             type="text"
             placeholder="Title (optional)"
